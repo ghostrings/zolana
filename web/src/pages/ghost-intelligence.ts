@@ -4,7 +4,8 @@ import { amountText, looksLikeAddress, shareText } from '../rings-render.js';
 import { byId, initShell, setText } from '../ui.js';
 
 // Read-only public data. This page does not import wallet or private history code.
-initShell('ghost');
+// The current shell has no page key of its own for this research page; like GHOST Markets it sits under Protocol.
+initShell('protocol');
 // The shared header remains a normal wallet-page link; no wallet popover is mounted here.
 const identity = document.querySelector('[data-identity]');
 identity?.removeAttribute('aria-haspopup');

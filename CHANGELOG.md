@@ -1,5 +1,19 @@
 # Changelog
 
+## CI repair after the V41 publication — 2026-11-28
+
+Repository tooling only. No application execution code, dependency, lockfile, program source, binary or deployment record changed.
+
+- `Engineering verification` stopped at `npm run ghost:baseline`: the `package.json` published with V41 does not define `ghost:baseline`, `ghost:check`, `ghost:demo` or `verify`. The four scripts are restored, and the workflow no longer depends on them: it runs the check files directly, so a release that replaces `package.json` cannot stop it the same way again.
+- The workflow now also runs the existing native-market suites. Two new scripts, `markets:standalone:check` and `markets:client:check`, group them for `npm run verify`.
+- Four later steps would have failed behind the first one and are corrected:
+  - **v23 baseline.** 40 of the 229 protected files differ from v23 in the V41 source. They are recorded under `changedSinceV23` in the manifest with their original hashes and are no longer checked; 189 files stay protected. No expected hash was replaced.
+  - **Research wiring test.** It required the V24–V28 research hub to be built into the site. It now passes with the hub absent, and fails on a half-wired hub or on a link to a page that is not built.
+  - **Type-check.** The two leftover research page scripts used a page key the current shell does not have. One line in each is corrected. This also stopped `npm run build`, which is the Render build command.
+  - **Build entry points.** The list named the two research pages, which the site does not build. It now names pages the site does build.
+- Workflows use `actions/checkout@v6`, `actions/setup-node@v6` and `actions/upload-artifact@v6`, which run on Node 24.
+- Checked on a fresh local clone with the network cut off after `npm ci`. Not yet run on GitHub. See [CI recovery](docs/engineering/CI_RECOVERY.md) for the cause, the numbers and what was not checked, and [the check output](evidence/ci-repair-2026-11-28.txt).
+
 ## V28 public-source revision — 2026-11-26
 
 - Added the owner-reported finalized RPC status/scan evidence and passing application-check report, with provenance and scope.

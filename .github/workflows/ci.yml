@@ -17,10 +17,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      # v6 of both actions runs on Node 24; GitHub removed Node 20 from its runners in September 2026.
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version-file: .node-version
           cache: npm
@@ -28,12 +29,35 @@ jobs:
         run: node --version && npm --version
       - name: Install locked dependencies
         run: npm ci
+      # The GHOST steps run their check files directly (the same commands as `npm run ghost:baseline`,
+      # `ghost:check` and `ghost:demo`), and the market steps use only script names the release packages
+      # define themselves. A release that replaces package.json then cannot break this workflow by
+      # leaving a script name out, which is how the V41 publication stopped it.
       - name: Verify protected v23 baseline
-        run: npm run ghost:baseline
+        run: node ops/check-baseline.mjs
       - name: GHOST research checks
-        run: npm run ghost:check
+        run: node ops/check-ghost.mjs
       - name: Market SDK and read-only observer checks
         run: npm run markets:check
+      - name: Native market standalone suites
+        run: |
+          npm run markets:pilot:check
+          npm run markets:lab:check
+          npm run markets:wallet:check
+          npm run markets:production:check
+          npm run markets:browser:check
+          npm run markets:live:check
+          npm run markets:unified:check
+          npm run markets:owner-trading:check
+          npm run markets:token-ui:check
+          npm run markets:v41:check
+      - name: Native market client suites
+        run: |
+          npm run markets:production:client-check
+          npm run markets:owner-launch:check
+          npm run markets:browser:client-check
+          npm run markets:live:client-check
+          npm run markets:v41:client-check
       - name: Application regression tests
         run: npm run test
       - name: TypeScript type-check
@@ -42,14 +66,18 @@ jobs:
         run: npm run build:web
       - name: Build production server
         run: npm run build:server
+      # The V24-V28 research pages (ghost.html, ghost-intelligence.html) are not built by the current
+      # site; tests/ghost-lab.node.mjs checks that they are wired completely or not shipped at all.
       - name: Verify build entry points
         run: |
           test -s web/dist/index.html
-          test -s web/dist/ghost.html
-          test -s web/dist/ghost-intelligence.html
+          test -s web/dist/create.html
+          test -s web/dist/wallet.html
           test -s web/dist/ghost-markets.html
+          test -s web/dist/native-markets.html
+          test -s web/dist/native-token.html
           test -s build/server/src/index.js
       - name: Reproduce synthetic evidence
         run: |
-          npm run --silent ghost:demo > evidence/ghost-policy-demo.json
+          node ops/check-ghost.mjs --demo > evidence/ghost-policy-demo.json
           git diff --exit-code -- evidence/ghost-policy-demo.json

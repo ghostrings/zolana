@@ -16,10 +16,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version-file: .node-version
       - name: Public pricing and lifecycle reference
@@ -51,10 +51,10 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version-file: .node-version
       - name: Install existing locked application dependencies
@@ -74,7 +74,7 @@ jobs:
         working-directory: protocol/ghost-markets
         run: sha256sum target/deploy/ghost_markets.so > target/program-sha256.txt
       - name: Upload localnet build evidence (no keypairs)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ghost-markets-v27-locked-localnet-candidate
           path: |

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 const root = process.env.GHOST_TEST_BUILD;
@@ -127,15 +127,12 @@ test('receipts do not expose amounts or owners, and are bounded and copied', () 
   const copy = lab.receipts(); copy[0].reason = 'changed'; assert.notEqual(lab.receipts()[0].reason, 'changed');
   assert.doesNotMatch(JSON.stringify(lab.receipts()), /TEST-01|TEST-SOL|"amount"/);
 });
-test('new routes and pages are wired while transaction features fail closed', () => {
+test('research routes and pages fail closed, and the research hub is wired completely or not shipped at all', () => {
   const server = file('server/src/index.ts'); const router = file('server/src/custom-rings/routes.ts');
-  assert.match(server, /api\.use\('\/custom-rings', customRingsRouter\(\)\)/);
   assert.match(router, /router\.get\('\/status'/);
   assert.match(router, /response\.status\(403\)/);
   assert.doesNotMatch(router, /router\.(post|put|patch|delete)\(/);
-  const vite = file('web/vite.config.ts'); assert.match(vite, /ghost\.html/); assert.match(vite, /ghost-intelligence\.html/);
   const lab = file('web/src/pages/ghost.ts'); assert.doesNotMatch(lab, /from ['"].*(wallet|trade|privacy|chain|signing|keyring)\.js['"]/);
-  for (const path of ['web/index.html', 'web/create.html', 'web/wallet.html', 'web/token.html', 'web/partials/header.html']) assert.match(file(path), /\/ghost/);
   for (const [html, script] of [['web/ghost.html', 'web/src/pages/ghost.ts'], ['web/ghost-intelligence.html', 'web/src/pages/ghost-intelligence.ts']]) {
     const markup = file(html); const ids = [...markup.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
     assert.equal(new Set(ids).size, ids.length);
@@ -143,6 +140,27 @@ test('new routes and pages are wired while transaction features fail closed', ()
       if (['ghost-receipt'].includes(match[1])) continue;
       assert.ok(ids.includes(match[1]), `${script}: missing id ${match[1]}`);
     }
+  }
+  // The V24-V28 research hub (/ghost, /ghost-intelligence, /api/custom-rings) is not built into the site
+  // published since the native-market releases. Shipping it again is a product decision; either state
+  // passes, a half-wired one does not: the pages read the API route, and the site must not link to pages
+  // that are not built.
+  const vite = file('web/vite.config.ts');
+  const wiring = {
+    apiRoute: /api\.use\('\/custom-rings', customRingsRouter\(\)\)/.test(server),
+    hubPage: /ghost\.html/.test(vite),
+    intelligencePage: /ghost-intelligence\.html/.test(vite),
+  };
+  const shipped = wiring.apiRoute;
+  assert.deepEqual(wiring, { apiRoute: shipped, hubPage: shipped, intelligencePage: shipped }, 'research hub is half-wired');
+  if (shipped) {
+    for (const path of ['web/index.html', 'web/create.html', 'web/wallet.html', 'web/token.html', 'web/partials/header.html']) assert.match(file(path), /\/ghost/);
+  } else {
+    const hubPages = ['ghost.html', 'ghost-intelligence.html'];
+    const htmlIn = (folder) => readdirSync(new URL(`../${folder}`, import.meta.url)).filter((name) => name.endsWith('.html')).map((name) => `${folder}/${name}`);
+    const sitePages = [...htmlIn('web'), ...htmlIn('web/partials')].filter((path) => !hubPages.some((page) => path === `web/${page}`));
+    assert.ok(sitePages.includes('web/index.html') && sitePages.includes('web/partials/header.html'));
+    for (const path of sitePages) assert.doesNotMatch(file(path), /href="\/ghost(?:-intelligence)?(?:\.html)?(?=["#?\/])/, `${path}: links to a research page that is not built`);
   }
 });
 

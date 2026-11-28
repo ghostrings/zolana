@@ -1,0 +1,152 @@
+CI repair check, 2026-11-28
+Local run. Not a GitHub Actions run. No RPC, wallet, key, transaction or deployment was involved.
+
+Source:      zolana-main.zip as supplied by the owner on 2026-11-28 (the archive comment names commit
+             034f6accbeec03c7b3026f1c0b80c527f2c9f721), then the same source with the repair applied.
+Environment: Linux x86_64, 2 CPUs. Node v22.23.5 (the repository pins 22.22.0), npm 10.9.9, TypeScript 5.9.3,
+             Vite 7.3.8, Vitest 5.1.1, tsx 4.23.15, Rust 1.97.0 (the workflows pin 1.85.1).
+Method:      fresh git clone; every `run:` step of a workflow executed in order with `bash -eo pipefail`,
+             CI=true and TZ=UTC. "no network" means a network namespace with loopback only.
+             `uses:` steps cannot run locally. `rustup toolchain install` was skipped and the local Rust used.
+Details:     docs/engineering/CI_RECOVERY.md
+
+==== Uploaded source, before the repair ====
+
+workflow: Engineering verification  (.github/workflows/ci.yml)
+job verify:
+  [01] actions/checkout@v4: skipped locally (actions/checkout@v4)
+  [02] actions/setup-node@v4: skipped locally (actions/setup-node@v4)
+  [03] Toolchain: ok  [0.1s, network]
+  [04] Install locked dependencies: ok  [4.2s, network]
+  [05] Verify protected v23 baseline: FAILED (exit 1)  [0.1s, network]
+         --- last lines ---
+         npm error Missing script: "ghost:baseline"
+         npm error
+         npm error To see a list of scripts, run:
+         npm error   npm run
+         npm error A complete log of this run can be found in: <home>/.npm/_logs/2026-11-28T11_23_01_512Z-debug-0.log
+job verify: FAILED
+
+RESULT: FAILED
+
+The remaining steps, run directly on the uploaded source:
+  node ops/check-baseline.mjs          v23 baseline: 189/229 protected files match          exit 1
+  node ops/check-ghost.mjs             tests 17, pass 16, fail 1 (test 15, research wiring)   exit 1
+  npm run markets:check                tests 23, pass 23                                      exit 0
+  npm run test                         Test Files 45 passed (45); Tests 1014 passed (1014)    exit 0
+  npm run typecheck                    2 errors (TS2345 in web/src/pages/ghost.ts and
+                                       web/src/pages/ghost-intelligence.ts)                   exit 2
+  npm run build                        stops at the type-check                                exit 2
+  npm run build:web                    built                                                  exit 0
+  npm run build:server                 built                                                  exit 0
+  build entry points                   web/dist/ghost.html and web/dist/ghost-intelligence.html missing
+  node ops/check-ghost.mjs --demo      output identical to evidence/ghost-policy-demo.json    exit 0
+
+==== Repaired source ====
+
+workflow: Engineering verification  (.github/workflows/ci.yml)
+job verify:
+  [01] actions/checkout@v6: skipped locally (actions/checkout@v6)
+  [02] actions/setup-node@v6: skipped locally (actions/setup-node@v6)
+  [03] Toolchain: ok  [0.1s, no network]
+  [04] Install locked dependencies: ok  [4.6s, network]
+  [05] Verify protected v23 baseline: ok  [0.1s, no network]
+         v23 baseline: 189/189 protected files match
+  [06] GHOST research checks: ok  [0.8s, no network]
+         node:test tests=17 pass=17 fail=0
+  [07] Market SDK and read-only observer checks: ok  [1.2s, no network]
+         node:test tests=23 pass=23 fail=0
+  [08] Native market standalone suites: ok  [5.2s, no network]
+         node:test tests=167 pass=167 fail=0
+  [09] Native market client suites: ok  [4.1s, no network]
+         node:test tests=15 pass=15 fail=0
+  [10] Application regression tests: ok  [33.8s, no network]
+         Test Files 45 passed (45); Tests 1014 passed (1014)
+  [11] TypeScript type-check: ok  [11.0s, no network]
+  [12] Build production frontend: ok  [14.3s, no network]
+  [13] Build production server: ok  [6.0s, no network]
+  [14] Verify build entry points: ok  [0.0s, no network]
+  [15] Reproduce synthetic evidence: ok  [0.6s, no network]
+job verify: passed
+
+RESULT: all executed steps passed
+
+Suites inside steps 07 to 09 (tests / pass):
+  markets:check                       23 / 23
+  markets:pilot:check                 45 / 45
+  markets:lab:check                    8 / 8
+  markets:wallet:check                 7 / 7
+  markets:production:check            28 / 28
+  markets:browser:check                7 / 7
+  markets:live:check                   9 / 9
+  markets:unified:check                5 / 5
+  markets:owner-trading:check          5 / 5
+  markets:token-ui:check               9 / 9
+  markets:v41:check                   44 / 44
+  markets:production:client-check      5 / 5
+  markets:owner-launch:check           4 / 4
+  markets:browser:client-check         2 / 2
+  markets:live:client-check            2 / 2
+  markets:v41:client-check             2 / 2
+
+workflow: GHOST Markets Program B  (.github/workflows/ghost-markets-program.yml)
+job reference:
+  [01] actions/checkout@v6: skipped locally (actions/checkout@v6)
+  [02] actions/setup-node@v6: skipped locally (actions/setup-node@v6)
+  [03] Public pricing and lifecycle reference: ok  [0.4s, no network]
+         node:test tests=34 pass=34 fail=0
+  [04] Reproduce committed lifecycle vectors: ok  [0.1s, no network]
+  [05] Independent Rust math and fixture conformance: ok  [0.3s, no network, rustup install skipped; local Rust toolchain instead of the pinned one]
+  [06] Check test script syntax: ok  [0.1s, no network]
+job reference: passed
+job localnet: SKIPPED on push (if: github.event_name == 'workflow_dispatch')
+
+RESULT: all executed steps passed
+  Rust in step 05: test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  Lockfile check in step 06: Cargo.lock: OK
+
+workflow: GHOST Markets reference checks  (.github/workflows/markets-reference.yml)
+job reference:
+  [01] actions/checkout@v6: skipped locally (actions/checkout@v6)
+  [02] actions/setup-node@v6: skipped locally (actions/setup-node@v6)
+  [03] Node quote tests: ok  [0.2s, no network]
+         node:test tests=13 pass=13 fail=0
+  [04] Rust toolchain: ok  [0.0s, no network, rustup install skipped]
+  [05] Rust quote tests: ok  [0.4s, no network, local Rust toolchain instead of the pinned one]
+job reference: passed
+
+RESULT: all executed steps passed
+  Rust in step 05: test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+==== Further checks on the repaired source ====
+
+Clock:        all three workflows run again with the JavaScript clock moved 35 days and 400 days ahead.
+              Same results in both: every executed step passed, same test counts.
+User:         the application workflow run again as an unprivileged user: every step passed, same counts.
+Build:        web/dist (105 files) and build (85 files), built from the uploaded source and from the
+              repaired source, compared with diff -r: byte-identical.
+              `npm ci --include=dev && npm run build` (the Render build command): exit 0.
+package.json: the uploaded package.json put back into the repaired source: the application workflow
+              still passed every step.
+Five files:   the uploaded source with only ci.yml, evidence/v23-baseline.json, tests/ghost-lab.node.mjs,
+              web/src/pages/ghost.ts and web/src/pages/ghost-intelligence.ts replaced: the application
+              workflow passed every step.
+Old ci.yml:   the repaired source with the uploaded .github folder put back: steps up to both builds
+              passed, `Verify build entry points` failed.
+Rust 1.85:    cargo clippy -- -D clippy::incompatible_msrv with rust-version 1.85 on both reference
+              crates: no finding. This is a lint on API use, not a build with 1.85.1.
+Breakages tried on a scratch copy, each reverted afterwards:
+  Vite config builds ghost.html only                      research checks fail  (research hub is half-wired)
+  web/index.html links to /ghost                          research checks fail  (links to a page that is not built)
+  web/partials/footer.html links to /ghost-intelligence   research checks fail  (links to a page that is not built)
+  one byte appended to shared/src/signing.ts              baseline fails        (188/189)
+  route mounted, both pages built, five pages linked      research checks pass  (17/17)
+  the same with the link in web/token.html missing        research checks fail
+
+==== Not checked ====
+
+No GitHub Actions run. Node 22.22.0 and Rust 1.85.1 exactly. The actions/checkout@v6, actions/setup-node@v6
+and actions/upload-artifact@v6 steps. The manual `localnet` job. Anything on mainnet.
+
+The output above was recorded before this file was added. The three workflows were then run once more on
+the tree that includes it, with the same results.

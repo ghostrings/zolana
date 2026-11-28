@@ -11,4 +11,8 @@ for (const [path, expected] of Object.entries(manifest.protected)) {
   } catch (error) { failures++; console.error(`${path}: ${error.message}`); }
 }
 console.log(`v23 baseline: ${Object.keys(manifest.protected).length - failures}/${Object.keys(manifest.protected).length} protected files match`);
-if (failures) process.exitCode = 1;
+if (failures) {
+  // A mismatch is either an accident (restore the file) or a deliberate release change (review it, then record it).
+  console.error('A protected file no longer matches v23. If a release changed it on purpose, review the change and move its line from "protected" to "changedSinceV23.paths" in evidence/v23-baseline.json. See docs/engineering/CI_RECOVERY.md.');
+  process.exitCode = 1;
+}
